@@ -24,6 +24,7 @@ class AcademicPaperIndexSimilarTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Livewire::withoutLazyLoading();
 
         $user = User::factory()->create();
         $this->actingAs($user);

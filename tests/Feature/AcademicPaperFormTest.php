@@ -26,6 +26,7 @@ class AcademicPaperFormTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
+        Livewire::withoutLazyLoading();
 
         $this->admin = User::factory()->create(['role_id' => 3]);
     }
