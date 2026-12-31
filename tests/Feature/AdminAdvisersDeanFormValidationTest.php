@@ -20,6 +20,7 @@ class AdminAdvisersDeanFormValidationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Livewire::withoutLazyLoading();
 
         // Create roles
         Role::firstOrCreate(['name' => 'student'], ['display_name' => 'Student', 'description' => 'Student']);
@@ -45,7 +46,8 @@ class AdminAdvisersDeanFormValidationTest extends TestCase
             ->assertSet('name', 'John Doe');
 
         // Verify the component's isFormValid computed property
-        $component = Livewire::actingAs($this->admin)
+        $component = Livewire::withoutLazyLoading()
+            ->actingAs($this->admin)
             ->test(AdminAdvisersDeans::class)
             ->call('openCreateModal')
             ->set('name', 'John Doe');
@@ -353,7 +355,8 @@ class AdminAdvisersDeanFormValidationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $component = Livewire::actingAs($this->admin)
+        $component = Livewire::withoutLazyLoading()
+            ->actingAs($this->admin)
             ->test(AdminAdvisersDeans::class)
             ->set('activeTab', 'deans')
             ->call('openEditModal', $deanId)
@@ -370,7 +373,8 @@ class AdminAdvisersDeanFormValidationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $component = Livewire::actingAs($this->admin)
+        $component = Livewire::withoutLazyLoading()
+            ->actingAs($this->admin)
             ->test(AdminAdvisersDeans::class)
             ->set('activeTab', 'authors')
             ->call('openEditModal', $authorId)

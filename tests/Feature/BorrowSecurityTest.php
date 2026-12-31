@@ -29,6 +29,12 @@ class BorrowSecurityTest extends TestCase
 {
     use CreatesQrCanonicalMessage, RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Livewire::withoutLazyLoading();
+    }
+
     protected function getRoleId(string $roleName): int
     {
         return Role::where('name', $roleName)->value('id') ?? match ($roleName) {
@@ -442,7 +448,7 @@ class BorrowSecurityTest extends TestCase
 
         // Admin scans the return QR
         $this->actingAs($admin);
-        $adminComponent = Livewire::test(AdminBorrowTransactions::class)
+        $adminComponent = Livewire::withoutLazyLoading()->test(AdminBorrowTransactions::class)
             ->call('processScannedQr', $qrContent);
 
         // Verify the book was returned

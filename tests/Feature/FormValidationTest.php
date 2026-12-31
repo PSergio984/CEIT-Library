@@ -20,6 +20,12 @@ class FormValidationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Livewire::withoutLazyLoading();
+    }
+
     protected function getRoleId(string $roleName): int
     {
         return Role::where('name', $roleName)->value('id') ?? match ($roleName) {
@@ -491,7 +497,7 @@ class FormValidationTest extends TestCase
             ->set('search', '<b>Bold Search</b>')
             ->assertHasErrors(['search']);
 
-        Livewire::test(AdminBorrowTransactions::class)
+        Livewire::withoutLazyLoading()->test(AdminBorrowTransactions::class)
             ->set('search', "Control\x01Char")
             ->assertHasErrors(['search']);
     }

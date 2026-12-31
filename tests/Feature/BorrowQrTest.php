@@ -19,6 +19,12 @@ class BorrowQrTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Livewire::withoutLazyLoading();
+    }
+
     protected function getRoleId(string $roleName): int
     {
         return Role::where('name', $roleName)->value('id') ?? match ($roleName) {
@@ -278,7 +284,7 @@ class BorrowQrTest extends TestCase
         $component->assertSet('showConfirmBorrowModal', true);
 
         // Second scan with same nonce - should be rejected
-        Livewire::test(AdminBorrowTransactions::class)
+        Livewire::withoutLazyLoading()->test(AdminBorrowTransactions::class)
             ->call('processScannedQr', $qrContent)
             ->assertSet('isProcessingQr', false);
     }

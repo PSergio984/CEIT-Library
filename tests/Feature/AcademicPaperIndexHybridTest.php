@@ -24,6 +24,7 @@ class AcademicPaperIndexHybridTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Livewire::withoutLazyLoading();
 
         $user = User::factory()->create();
         $this->actingAs($user);
@@ -288,7 +289,7 @@ class AcademicPaperIndexHybridTest extends TestCase
         ]);
 
         // Adviser-only in a second request: fresh component, no topic.
-        Livewire::test(AcademicPaperIndex::class)
+        Livewire::withoutLazyLoading()->test(AcademicPaperIndex::class)
             ->set('paperTabActive', true)
             ->set('adviserFilter', 'Engr. Jose Santos')
             ->call('runHybridSearch')
