@@ -1,0 +1,85 @@
+name: Production image check
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - Docker/**
+      - composer.lock
+      - package-lock.json
+      - .github/workflows/production-image.yml
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: Build and start production image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ceit_library_db
+          POSTGRES_USER: ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ceit_library_db"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t ceit-library:check .
+      - name: Start container
+        # 512 MB matches the plan in render.yaml.
+        run: |
+          docker run -d --name app -p 8080:80 \
+            --memory 512m --memory-swap 512m \
+            --add-host host.docker.internal:host-gateway \
+            -e APP_URL=http://localhost:8080 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -e QR_HMAC_SECRET="$(openssl rand -hex 32)" \
+            -e DB_CONNECTION=pgsql \
+            -e DB_HOST=host.docker.internal \
+            -e DB_PORT=5432 \
+            -e DB_DATABASE=ceit_library_db \
+            -e DB_USERNAME=ci \
+            -e DB_PASSWORD=unused \
+            ceit-library:check
+      - name: Wait for the login page
+        # start.sh only starts nginx after migrations succeed.
+        run: |
+          code=none
+          for _ in $(seq 90); do
+            code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://localhost:8080/login || true)
+            if [ "$code" = 200 ]; then echo "Login page returned 200"; exit 0; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' app)" != true ]; then
+              echo "::error::Container exited during startup"; exit 1
+            fi
+            sleep 2
+          done
+          echo "::error::Login page did not return 200 (last status: $code)"
+          exit 1
+      - name: Check installed Livewire version
+        run: |
+          expected=$(jq -er '.packages[] | select(.name == "livewire/livewire").version' composer.lock)
+          installed=$(docker exec app php -r 'require "vendor/autoload.php"; echo Composer\InstalledVersions::getPrettyVersion("livewire/livewire");')
+          echo "composer.lock: $expected, image: $installed"
+          [ "$installed" = "$expected" ]
+      - name: Report size, start time and memory
+        run: |
+          docker image inspect -f 'Image bytes: {{.Size}}' ceit-library:check
+          docker inspect -f 'Container started: {{.State.StartedAt}}, OOM killed: {{.State.OOMKilled}}' app
+          docker exec app sh -c 'echo "Peak memory bytes: $(cat /sys/fs/cgroup/memory.peak)"; grep -E "^(anon|file|shmem) " /sys/fs/cgroup/memory.stat'
+      - name: Container output
+        if: always()
+        run: |
+          docker logs -t app
+          docker exec app sh -c 'tail -n 40 /var/log/*.log' || true
